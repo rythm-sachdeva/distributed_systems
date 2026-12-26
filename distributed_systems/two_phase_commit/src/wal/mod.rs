@@ -117,7 +117,6 @@ pub(crate) fn decode_record(bytes: &[u8]) -> io::Result<WalRecord> {
     }
     Ok(record)
 }
-}
 
 
 
@@ -138,5 +137,15 @@ fn read_u32(bytes: &[u8],cursor: &mut usize) -> io::Result<u32> {
 }
 
 fn read_u64(bytes: &[u8],cursor: &mut usize)-> io::Result<u64>{
-    
+    let raw: [u8; 8] = read_slice(bytes,cursor,8)?
+                        .try_into().map_err(|_| io:Error::new(io::ErrorKind::InvalidData, "invalid u64 width"));
+                    Ok(u64::from_be_bytes(raw))
+}
+
+
+fn read_string(bytes: &[u8], cursor: &mut usize) -> io::Result<String> {
+    let len_u32 = read_u32(bytes,cursor)?;
+    let len = usize::try_from(len_u32).map_err(|e| io::Error::new(io::ErrorKind::InvalidData,e))?;
+    let raw = read_slice(bytes,cursor,len)?;
+    String::from_utf8(raw.to_vec()).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
